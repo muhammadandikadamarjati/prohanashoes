@@ -1,0 +1,1 @@
+const a=t=>"Rp "+Number(t).toLocaleString("id-ID"),e=t=>Number(t)===0?"-":Number(t).toLocaleString("id-ID"),o=t=>new Date(t).toLocaleDateString("id-ID",{day:"2-digit",month:"short",year:"numeric"});export{e as a,a as r,o as t};
