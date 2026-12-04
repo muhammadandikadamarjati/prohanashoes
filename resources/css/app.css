@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Tema Rohana */
+:root { --paper:#F2F3EF; --ink:#1B2623; --pine:#123B33; --line:#DFE2DA; --muted:#6B7570; }
+body { font-family:'Hanken Grotesk',ui-sans-serif,system-ui,sans-serif; color:var(--ink); font-variant-numeric:tabular-nums; }
+.rk-display, .rk-title h2 { font-family:'Bricolage Grotesque','Hanken Grotesk',sans-serif; letter-spacing:-.02em; }
+.rk-title h2 { font-size:1.625rem; font-weight:600; color:var(--ink); }
+.rk-panel { background:#fff; border:1px solid var(--line); border-radius:10px; }
+input:focus, select:focus, textarea:focus { border-color:var(--pine) !important; --tw-ring-color:var(--pine) !important; }
+:focus-visible { outline:2px solid #C79A3B; outline-offset:2px; }
+@media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
