@@ -2,71 +2,84 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Transaction;
+use App\Support\Ledger;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 class DashboardController extends Controller
 {
     public function index(Request $request)
     {
-        $year = $request->integer('year', now()->year);
+        $today = today();
+        $year  = $request->integer('year', $today->year);
+        if ($year < $today->year - 5 || $year > $today->year) {
+            $year = $today->year;
+        }
 
-        $monthly = Transaction::selectRaw("
-                MONTH(transaction_date) as bulan,
-                SUM(CASE WHEN type='in'  THEN amount ELSE 0 END) as pemasukan,
-                SUM(CASE WHEN type='out' THEN amount ELSE 0 END) as pengeluaran
-            ")
-            ->whereYear('transaction_date', $year)
-            ->groupBy('bulan')
-            ->orderBy('bulan')
-            ->get();
+        $awal     = "{$year}-01-01";
+        $akhir    = $year === $today->year ? $today->toDateString() : "{$year}-12-31";
+        $bulanIni = $year === $today->year ? $today->month : 12;
 
-        $perKategori = Transaction::join('categories', 'categories.id', '=', 'transactions.category_id')
-            ->whereYear('transactions.transaction_date', $year)
-            ->where('transactions.type', 'out')
-            ->whereNull('transactions.deleted_at')
-            ->selectRaw('categories.name, SUM(transactions.amount) as total')
-            ->groupBy('categories.id', 'categories.name')
-            ->get();
+        $base = fn () => DB::table('journal_lines as l')
+            ->join('journals as j', 'j.id', '=', 'l.journal_id')
+            ->join('accounts as a', 'a.id', '=', 'l.account_id');
 
-        // saldo sebelum 1 Januari tahun yang dipilih
-        $saldoAwal = (float) Transaction::where('transaction_date', '<', "{$year}-01-01")
-            ->selectRaw("COALESCE(SUM(IF(type='in', amount, -amount)), 0) as s")
-            ->value('s');
+        $rows = $base()->whereBetween('j.date', [$awal, $akhir])
+            ->selectRaw("MONTH(j.date) as bulan,
+                SUM(CASE WHEN a.type = 'revenue' THEN l.credit - l.debit ELSE 0 END) as pendapatan,
+                SUM(CASE WHEN a.type IN ('cogs','expense') THEN l.debit - l.credit ELSE 0 END) as biaya,
+                SUM(CASE WHEN a.is_cash = 1 THEN l.debit - l.credit ELSE 0 END) as kas")
+            ->groupBy('bulan')->get()->keyBy('bulan');
 
-        // selisih (masuk - keluar) per bulan
-        $net = $monthly->mapWithKeys(fn ($m) => [
-            (int) $m->bulan => (float) $m->pemasukan - (float) $m->pengeluaran,
-        ]);
+        $monthly = collect(range(1, 12))->map(fn ($b) => [
+            'bulan'      => $b,
+            'pendapatan' => (float) ($rows->get($b)?->pendapatan ?? 0),
+            'biaya'      => (float) ($rows->get($b)?->biaya ?? 0),
+        ])->values();
 
-        // saldo kumulatif; bulan yang belum terjadi = null supaya garis berhenti
-        $berjalan = $saldoAwal;
-        $saldoTren = collect(range(1, 12))->map(function ($b) use (&$berjalan, $net, $year) {
-            if ($year === now()->year && $b > now()->month) {
+        $perAkun = $base()->whereBetween('j.date', [$awal, $akhir])
+            ->whereIn('a.type', ['cogs', 'expense'])
+            ->selectRaw('a.name, SUM(l.debit - l.credit) as total')
+            ->groupBy('a.id', 'a.name')
+            ->havingRaw('SUM(l.debit - l.credit) > 0')
+            ->orderByDesc('total')->get();
+
+        // saldo kas kumulatif per bulan, mulai dari saldo sebelum 1 Januari
+        $kasAwal = (float) $base()->where('j.date', '<', $awal)->where('a.is_cash', true)
+            ->selectRaw('COALESCE(SUM(l.debit - l.credit), 0) as s')->value('s');
+
+        $berjalan  = $kasAwal;
+        $saldoTren = collect(range(1, 12))->map(function ($b) use (&$berjalan, $rows, $bulanIni) {
+            if ($b > $bulanIni) {
                 return ['bulan' => $b, 'saldo' => null];
             }
-            $berjalan += $net->get($b, 0);
+            $berjalan += (float) ($rows->get($b)?->kas ?? 0);
+
             return ['bulan' => $b, 'saldo' => $berjalan];
         })->values();
 
+        // ringkasan per hari ini
+        $semua = Ledger::balances('1900-01-01', $today->toDateString());
+        $bulan = Ledger::balances($today->copy()->startOfMonth()->toDateString(), $today->toDateString());
+        $kode  = fn ($c) => (float) ($semua->firstWhere('code', $c)?->saldo ?? 0);
+
         $summary = [
-            'saldo' => (float) Transaction::selectRaw("COALESCE(SUM(IF(type='in', amount, -amount)), 0) as s")->value('s'),
-            'masuk_bulan_ini' => (float) Transaction::where('type', 'in')
-                ->whereYear('transaction_date', now()->year)
-                ->whereMonth('transaction_date', now()->month)->sum('amount'),
-            'keluar_bulan_ini' => (float) Transaction::where('type', 'out')
-                ->whereYear('transaction_date', now()->year)
-                ->whereMonth('transaction_date', now()->month)->sum('amount'),
+            'saldo_kas'       => (float) $semua->where('is_cash', true)->sum('saldo'),
+            'pendapatan_bulan' => (float) $bulan->where('type', 'revenue')->sum('saldo'),
+            'biaya_bulan'     => (float) $bulan->whereIn('type', ['cogs', 'expense'])->sum('saldo'),
+            'piutang'         => $kode('1201'),
+            'hutang'          => $kode('2101'),
+            'persediaan'      => $kode('1301') + $kode('1302'),
         ];
 
         return Inertia::render('Dashboard', [
-            'year'        => $year,
-            'years'       => range(now()->year - 2, now()->year),
-            'monthly'     => $monthly,
-            'perKategori' => $perKategori,
-            'saldoTren'   => $saldoTren,
-            'summary'     => $summary,
+            'year'      => $year,
+            'years'     => range($today->year - 2, $today->year),
+            'monthly'   => $monthly,
+            'perAkun'   => $perAkun,
+            'saldoTren' => $saldoTren,
+            'summary'   => $summary,
         ]);
     }
 }
