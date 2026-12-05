@@ -40,7 +40,7 @@ use Inertia\Inertia;
 Route::get('/', [HomeController::class, 'home'])->name('home');
 Route::get('/produk', [HomeController::class, 'products'])->name('catalog');
 
-Route::get('/dashboard', function () {
+Route::get('/admin', function () {
     return Inertia::render('Dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
 
@@ -158,3 +158,5 @@ Route::middleware(['auth', 'verified'])->prefix('aset')->group(function () {
         Route::post('/{asset}/lepas', [AssetController::class, 'dispose'])->name('assets.dispose');
     });
 });
+
+Route::redirect('/dashboard', '/admin');
