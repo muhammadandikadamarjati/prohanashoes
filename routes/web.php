@@ -40,9 +40,7 @@ use Inertia\Inertia;
 Route::get('/', [HomeController::class, 'home'])->name('home');
 Route::get('/produk', [HomeController::class, 'products'])->name('catalog');
 
-Route::get('/admin', function () {
-    return Inertia::render('Dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -59,9 +57,7 @@ Route::get('/laporan/excel', [ReportController::class, 'excel'])->name('reports.
 Route::get('/laporan/pdf', [ReportController::class, 'pdf'])->name('reports.pdf');
 Route::resource('categories', CategoryController::class)
     ->only(['index', 'store', 'update', 'destroy']);
-Route::get('/dashboard', [DashboardController::class, 'index'])
-    ->middleware(['auth', 'verified'])
-    ->name('dashboard');
+
     // semua user login (admin + viewer): hanya melihat
 Route::resource('transactions', TransactionController::class)->only(['index']);
 Route::resource('categories', CategoryController::class)->only(['index']);
@@ -159,4 +155,9 @@ Route::middleware(['auth', 'verified'])->prefix('aset')->group(function () {
     });
 });
 
+
+
+Route::get('/admin', [DashboardController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard');
 Route::redirect('/dashboard', '/admin');
