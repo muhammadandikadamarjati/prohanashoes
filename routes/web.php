@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\ProductImageController;
+
 use App\Http\Controllers\AssetController;
 
 use App\Http\Controllers\ProductionController;
@@ -161,3 +163,5 @@ Route::get('/admin', [DashboardController::class, 'index'])
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
 Route::redirect('/dashboard', '/admin');
+
+Route::get('/foto/{id}/{size?}', [ProductImageController::class, 'show'])->whereNumber('id')->where('size', 'kecil')->name('product.image');
