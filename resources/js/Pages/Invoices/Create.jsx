@@ -3,7 +3,7 @@ import { angka } from '@/lib/format';
 import { Head, Link, useForm } from '@inertiajs/react';
 
 const inputCls = 'w-full rounded-md border-gray-300 text-sm';
-const hari = () => new Date().toISOString().slice(0, 10);
+const hari = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const jml = (n) => Number(n).toLocaleString('id-ID', { maximumFractionDigits: 2 });
 const teks = {
     sales: { judul: 'Faktur penjualan baru', kontak: 'Pelanggan', akun: 'Akun pendapatan', utama: '4101' },

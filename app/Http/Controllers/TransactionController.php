@@ -41,7 +41,7 @@ class TransactionController extends Controller
         return Inertia::render('Transactions/Index', [
             'transactions' => $transactions,
             'totals'       => ['masuk' => (float) $totals->masuk, 'keluar' => (float) $totals->keluar],
-            'categories'   => Category::orderBy('type')->orderBy('name')->get(['id', 'name', 'type']),
+            'categories'   => Category::with('account:id,code,name')->orderBy('type')->orderBy('name')->get(['id', 'name', 'type', 'account_id']),
             'cashAccounts' => Account::where('is_cash', true)->where('is_active', true)->orderBy('code')->get(['id', 'code', 'name']),
             'filters'      => $request->only(['search', 'type', 'category_id', 'from', 'to', 'sort', 'dir', 'per_page']),
         ]);

@@ -4,7 +4,7 @@ import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 const inputCls = 'w-full rounded-md border-gray-300 text-sm';
-const hari = () => new Date().toISOString().slice(0, 10);
+const hari = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const bulan = (ym) => new Date(ym + '-01T00:00:00').toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
 const Err = ({ e }) => (e ? <p className="mt-1 text-sm text-red-600">{e}</p> : null);
 const status = {

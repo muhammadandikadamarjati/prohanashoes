@@ -38,6 +38,7 @@ export default function Statements({ filters, trial, labaRugi: lr, neraca: n }) 
                     <input type="date" className="rounded-md border-gray-300 text-sm" value={f.from} onChange={(e) => kirim({ ...f, from: e.target.value })} />
                     <span className="text-sm text-gray-400">s/d</span>
                     <input type="date" className="rounded-md border-gray-300 text-sm" value={f.to} onChange={(e) => kirim({ ...f, to: e.target.value })} />
+                    <a href={route('pdf.statements', { ...f, tab })} className="rounded-md border px-3 py-2 text-sm hover:bg-[#F7F8F5]">Unduh PDF</a>
                     <div className="ml-auto flex gap-1">
                         {tabs.map(([k, label]) => (
                             <button key={k} onClick={() => setTab(k)}

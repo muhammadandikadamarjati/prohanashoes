@@ -5,7 +5,7 @@ import { Head, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 const inputCls = 'w-full rounded-md border-gray-300 text-sm';
-const hari = () => new Date().toISOString().slice(0, 10);
+const hari = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const jml = (n) => Number(n).toLocaleString('id-ID', { maximumFractionDigits: 2 });
 
 function Modal({ items, onClose }) {

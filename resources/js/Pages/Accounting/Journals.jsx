@@ -6,7 +6,7 @@ import { useState } from 'react';
 
 const sumber = { transaction: 'Kas', transfer: 'Transfer', capital: 'Modal', manual: 'Manual', invoice: 'Faktur', payment: 'Pembayaran', cogs: 'HPP', production: 'Produksi', stock: 'Stok', depreciation: 'Penyusutan', asset: 'Aset', asset_out: 'Pelepasan aset' };
 const kosong = () => ({ account_id: '', debit: '', credit: '' });
-const hari = () => new Date().toISOString().slice(0, 10);
+const hari = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
 function ManualModal({ accounts, onClose }) {
     const { data, setData, post, processing, errors } = useForm({
@@ -103,6 +103,7 @@ export default function Journals({ journals, filters, accounts }) {
                     <input type="date" className="rounded-md border-gray-300 text-sm" value={f.from} onChange={(e) => kirim({ ...f, from: e.target.value })} />
                     <span className="text-sm text-gray-400">s/d</span>
                     <input type="date" className="rounded-md border-gray-300 text-sm" value={f.to} onChange={(e) => kirim({ ...f, to: e.target.value })} />
+                    <a href={route('pdf.journals', Object.fromEntries(Object.entries(f).filter(([, v]) => v !== '')))} className="rounded-md border px-3 py-2 text-sm hover:bg-[#F7F8F5]">Unduh PDF</a>
                     {isAdmin && (
                         <button onClick={() => setModal(true)} className="ml-auto rounded-md bg-[#123B33] px-4 py-2 text-sm text-white">+ Jurnal manual</button>
                     )}

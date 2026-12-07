@@ -62,7 +62,7 @@ class AccountingController extends Controller
                 $saldo += $sign($d, $k);
                 $tot['debit'] += $d; $tot['credit'] += $k;
                 $rows[] = [
-                    'date' => $l->date->format('Y-m-d'), 'number' => $l->number,
+                    'date' => substr((string) $l->date, 0, 10), 'number' => $l->number,
                     'description' => $l->description, 'debit' => $d, 'credit' => $k, 'saldo' => $saldo,
                 ];
             }

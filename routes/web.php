@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\TransactionImportController;
+
+use App\Http\Controllers\PdfController;
+
 use App\Http\Controllers\ProductImageController;
 
 use App\Http\Controllers\AssetController;
@@ -165,3 +169,17 @@ Route::get('/admin', [DashboardController::class, 'index'])
 Route::redirect('/dashboard', '/admin');
 
 Route::get('/foto/{id}/{size?}', [ProductImageController::class, 'show'])->whereNumber('id')->where('size', 'kecil')->name('product.image');
+
+Route::middleware(['auth', 'verified'])->prefix('pdf')->group(function () {
+    Route::get('/jurnal', [PdfController::class, 'journals'])->name('pdf.journals');
+    Route::get('/buku-besar', [PdfController::class, 'ledger'])->name('pdf.ledger');
+    Route::get('/laporan-keuangan', [PdfController::class, 'statements'])->name('pdf.statements');
+    Route::get('/bukti/{transaction}', [PdfController::class, 'voucher'])->name('pdf.voucher');
+    Route::get('/faktur/{invoice}', [PdfController::class, 'invoice'])->name('pdf.invoice');
+});
+
+Route::middleware(['auth', 'verified', 'admin'])->prefix('transactions/impor')->group(function () {
+    Route::get('/', [TransactionImportController::class, 'index'])->name('transactions.import');
+    Route::get('/template', [TransactionImportController::class, 'template'])->name('transactions.import.template');
+    Route::post('/', [TransactionImportController::class, 'run'])->name('transactions.import.run');
+});

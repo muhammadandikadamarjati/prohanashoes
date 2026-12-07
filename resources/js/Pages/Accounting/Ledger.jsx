@@ -23,6 +23,7 @@ export default function Ledger({ accounts, account, opening, rows, totals, closi
                     <input type="date" className="rounded-md border-gray-300 text-sm" value={f.from} onChange={(e) => kirim({ ...f, from: e.target.value })} />
                     <span className="text-sm text-gray-400">s/d</span>
                     <input type="date" className="rounded-md border-gray-300 text-sm" value={f.to} onChange={(e) => kirim({ ...f, to: e.target.value })} />
+                    <a href={route('pdf.ledger', f)} className="rounded-md border px-3 py-2 text-sm hover:bg-[#F7F8F5]">Unduh PDF</a>
                 </div>
 
                 <div className="rk-panel overflow-x-auto">

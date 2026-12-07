@@ -5,7 +5,7 @@ import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 const inputCls = 'w-full rounded-md border-gray-300 text-sm';
-const hari = () => new Date().toISOString().slice(0, 10);
+const hari = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const teks = {
     sales: { kontak: 'Pelanggan', bayar: 'Terima pembayaran', rek: 'Masuk ke rekening', daftar: 'Penerimaan' },
     purchases: { kontak: 'Pemasok', bayar: 'Bayar hutang', rek: 'Dibayar dari rekening', daftar: 'Pembayaran' },
@@ -68,7 +68,7 @@ export default function Show({ kind, invoice: inv, cashAccounts }) {
             <Head title={inv.number} />
             <div className="mx-auto max-w-4xl space-y-4 p-6">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <Link href={route(`${kind}.index`)} className="text-sm text-[#123B33] underline">Kembali ke daftar</Link>
+                    <div className="flex items-center gap-4"><Link href={route(`${kind}.index`)} className="text-sm text-[#123B33] underline">Kembali ke daftar</Link><a href={route('pdf.invoice', inv.id)} className="rounded-md border px-3 py-2 text-sm hover:bg-[#F7F8F5]">Unduh PDF</a></div>
                     {isAdmin && (
                         <div className="flex gap-2">
                             {inv.sisa > 0.004 && cashAccounts.length > 0 && (

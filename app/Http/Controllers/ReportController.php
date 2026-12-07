@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Exports\TransactionsExport;
 use App\Models\Transaction;
 use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\SimpleXlsx;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Maatwebsite\Excel\Facades\Excel;
@@ -69,11 +70,22 @@ class ReportController extends Controller
     public function excel(Request $request)
     {
         $f = $this->filters($request);
+        $rows = $this->rows($f);
 
-        return Excel::download(
-            new TransactionsExport($this->rows($f)),
-            "laporan-kas_{$f['from']}_{$f['to']}.xlsx"
-        );
+        $data = [['Tanggal', 'Kategori', 'Keterangan', 'Masuk', 'Keluar']];
+        foreach ($rows as $t) {
+            $data[] = [
+                $t->transaction_date->format('d/m/Y'), $t->category?->name ?? '', $t->description ?? '',
+                $t->type === 'in' ? (float) $t->amount : '', $t->type === 'out' ? (float) $t->amount : '',
+            ];
+        }
+        $data[] = ['', '', 'TOTAL', (float) $rows->where('type', 'in')->sum('amount'), (float) $rows->where('type', 'out')->sum('amount')];
+
+        $path = SimpleXlsx::make([['name' => 'Laporan kas', 'rows' => $data, 'widths' => [12, 24, 40, 16, 16]]]);
+
+        return response()->download($path, "laporan-kas_{$f['from']}_{$f['to']}.xlsx", [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        ])->deleteFileAfterSend(true);
     }
 
     public function pdf(Request $request)
