@@ -1,5 +1,9 @@
 <?php
 
+use App\Http\Controllers\SiteImageController;
+
+use App\Http\Controllers\SiteSettingController;
+
 use App\Http\Controllers\TransactionImportController;
 
 use App\Http\Controllers\PdfController;
@@ -182,4 +186,11 @@ Route::middleware(['auth', 'verified', 'admin'])->prefix('transactions/impor')->
     Route::get('/', [TransactionImportController::class, 'index'])->name('transactions.import');
     Route::get('/template', [TransactionImportController::class, 'template'])->name('transactions.import.template');
     Route::post('/', [TransactionImportController::class, 'run'])->name('transactions.import.run');
+});
+
+Route::get('/gambar/{name}', [SiteImageController::class, 'show'])->where('name', 'hero')->name('site.image');
+
+Route::middleware(['auth', 'verified', 'admin'])->prefix('panel')->group(function () {
+    Route::get('/tampilan', [SiteSettingController::class, 'edit'])->name('site.edit');
+    Route::put('/tampilan', [SiteSettingController::class, 'update'])->name('site.update');
 });

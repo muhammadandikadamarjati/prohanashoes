@@ -9,7 +9,7 @@ class Product extends Model
 {
     use Auditable;
 
-    protected $fillable = ['name', 'description', 'image_url', 'price', 'is_active'];
+    protected $fillable = ['name', 'description', 'category', 'image_url', 'price', 'is_active', 'is_featured'];
 
-    protected $casts = ['is_active' => 'boolean'];
+    protected $casts = ['is_active' => 'boolean', 'is_featured' => 'boolean'];
 }

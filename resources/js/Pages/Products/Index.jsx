@@ -19,9 +19,10 @@ async function ubahUkuran(file, sisi, mutu) {
     return c.toDataURL('image/jpeg', mutu);
 }
 
-function FormModal({ open, onClose, editing }) {
+function FormModal({ open, onClose, editing, kategori }) {
     const { data, setData, post, put, processing, errors, reset, clearErrors } = useForm({
-        name: '', description: '', price: '', is_active: true, image_data: '', thumb_data: '', remove_image: false,
+        name: '', category: '', description: '', price: '', is_active: true, is_featured: false,
+        image_data: '', thumb_data: '', remove_image: false,
     });
     const [galat, setGalat] = useState('');
     const [sedang, setSedang] = useState(false);
@@ -32,8 +33,8 @@ function FormModal({ open, onClose, editing }) {
         setGalat('');
         if (editing) {
             setData({
-                name: editing.name, description: editing.description ?? '', price: Number(editing.price),
-                is_active: !!editing.is_active, image_data: '', thumb_data: '', remove_image: false,
+                name: editing.name, category: editing.category ?? '', description: editing.description ?? '', price: Number(editing.price),
+                is_active: !!editing.is_active, is_featured: !!editing.is_featured, image_data: '', thumb_data: '', remove_image: false,
             });
         } else reset();
     }, [editing, open]);
@@ -82,11 +83,8 @@ function FormModal({ open, onClose, editing }) {
                         </div>
                         <div className="space-y-2 text-sm">
                             <input ref={berkas} type="file" accept="image/*" className="hidden" onChange={pilih} />
-                            <button type="button" disabled={sedang} onClick={() => berkas.current?.click()}
-                                className="rounded-md border px-3 py-1.5 disabled:opacity-50">{pratinjau ? 'Ganti foto' : 'Pilih foto'}</button>
-                            {pratinjau && !sedang && (
-                                <button type="button" className="ml-2 text-[#B3261E] hover:underline" onClick={hapusFoto}>Hapus foto</button>
-                            )}
+                            <button type="button" disabled={sedang} onClick={() => berkas.current?.click()} className="rounded-md border px-3 py-1.5 disabled:opacity-50">{pratinjau ? 'Ganti foto' : 'Pilih foto'}</button>
+                            {pratinjau && !sedang && <button type="button" className="ml-2 text-[#B3261E] hover:underline" onClick={hapusFoto}>Hapus foto</button>}
                             <p className="text-xs text-gray-400">JPG atau PNG, diperkecil otomatis.</p>
                         </div>
                     </div>
@@ -94,25 +92,27 @@ function FormModal({ open, onClose, editing }) {
                     {(errors.image_data || errors.thumb_data) && <p className="mt-1 text-sm text-red-600">{errors.image_data || errors.thumb_data}</p>}
                 </div>
 
-                <div>
-                    <label className="text-sm text-gray-600">Nama</label>
+                <div><label className="text-sm text-gray-600">Nama</label>
                     <input className={inputCls} value={data.name} onChange={(e) => setData('name', e.target.value)} />
-                    {errors.name && <p className="mt-1 text-sm text-red-600">{errors.name}</p>}
-                </div>
-                <div>
-                    <label className="text-sm text-gray-600">Keterangan singkat</label>
+                    {errors.name && <p className="mt-1 text-sm text-red-600">{errors.name}</p>}</div>
+                <div><label className="text-sm text-gray-600">Kategori</label>
+                    <input list="kat-produk" className={inputCls} value={data.category} onChange={(e) => setData('category', e.target.value)} placeholder="Contoh: Sepatu, Sandal, Tas" />
+                    <datalist id="kat-produk">{kategori.map((k) => <option key={k} value={k} />)}</datalist>
+                    {errors.category && <p className="mt-1 text-sm text-red-600">{errors.category}</p>}</div>
+                <div><label className="text-sm text-gray-600">Keterangan singkat</label>
                     <input className={inputCls} value={data.description} onChange={(e) => setData('description', e.target.value)} />
-                    {errors.description && <p className="mt-1 text-sm text-red-600">{errors.description}</p>}
-                </div>
-                <div>
-                    <label className="text-sm text-gray-600">Harga (Rp)</label>
+                    {errors.description && <p className="mt-1 text-sm text-red-600">{errors.description}</p>}</div>
+                <div><label className="text-sm text-gray-600">Harga (Rp)</label>
                     <input type="number" className={inputCls} value={data.price} onChange={(e) => setData('price', e.target.value)} />
-                    {errors.price && <p className="mt-1 text-sm text-red-600">{errors.price}</p>}
-                </div>
+                    {errors.price && <p className="mt-1 text-sm text-red-600">{errors.price}</p>}</div>
+
                 <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={data.is_active} onChange={(e) => setData('is_active', e.target.checked)} />
-                    Tampilkan di website
+                    <input type="checkbox" checked={data.is_active} onChange={(e) => setData('is_active', e.target.checked)} /> Tampilkan di website
                 </label>
+                <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={data.is_featured} onChange={(e) => setData('is_featured', e.target.checked)} /> Tandai sebagai unggulan (tampil lebih dulu)
+                </label>
+
                 <div className="flex justify-end gap-2 pt-2">
                     <button type="button" onClick={onClose} className="rounded-md border px-4 py-2 text-sm">Batal</button>
                     <button disabled={processing || sedang} className="rounded-md bg-[#123B33] px-4 py-2 text-sm text-white disabled:opacity-50">Simpan</button>
@@ -125,6 +125,7 @@ function FormModal({ open, onClose, editing }) {
 export default function Index({ products }) {
     const [modal, setModal] = useState(false);
     const [editing, setEditing] = useState(null);
+    const kategori = [...new Set(products.map((p) => p.category).filter(Boolean))];
 
     const hapus = (p) => {
         if (confirm(`Hapus produk "${p.name}"?`)) router.delete(route('products.destroy', p.id), { preserveScroll: true });
@@ -136,8 +137,7 @@ export default function Index({ products }) {
             <div className="mx-auto max-w-7xl space-y-4 p-6">
                 <div className="flex items-center justify-between">
                     <a href="/produk" target="_blank" className="text-sm text-[#123B33] underline">Lihat di website</a>
-                    <button onClick={() => { setEditing(null); setModal(true); }}
-                        className="rounded-md bg-[#123B33] px-4 py-2 text-sm text-white">+ Tambah produk</button>
+                    <button onClick={() => { setEditing(null); setModal(true); }} className="rounded-md bg-[#123B33] px-4 py-2 text-sm text-white">+ Tambah produk</button>
                 </div>
 
                 <div className="rk-panel overflow-x-auto">
@@ -153,14 +153,13 @@ export default function Index({ products }) {
                                             {p.image_url
                                                 ? <img src={kecil(p.image_url)} alt="" className="h-10 w-10 shrink-0 rounded-md object-cover" />
                                                 : <span className="h-10 w-10 shrink-0 rounded-md bg-[#F2F3EF]" />}
-                                            <div>{p.name}<p className="text-xs text-gray-400">{p.description}</p></div>
+                                            <div>{p.name}<p className="text-xs text-gray-400">{[p.category, p.description].filter(Boolean).join(' · ')}</p></div>
                                         </div>
                                     </td>
                                     <td className="whitespace-nowrap p-3 text-right">{rupiah(p.price)}</td>
-                                    <td className="p-3">
-                                        <span className={`rounded-full px-2 py-0.5 text-xs ${p.is_active ? 'bg-[#E3F0EA] text-[#17735A]' : 'bg-gray-100 text-gray-500'}`}>
-                                            {p.is_active ? 'Tampil' : 'Disembunyikan'}
-                                        </span>
+                                    <td className="space-x-1 whitespace-nowrap p-3">
+                                        <span className={`rounded-full px-2 py-0.5 text-xs ${p.is_active ? 'bg-[#E3F0EA] text-[#17735A]' : 'bg-gray-100 text-gray-500'}`}>{p.is_active ? 'Tampil' : 'Disembunyikan'}</span>
+                                        {!!p.is_featured && <span className="rounded-full bg-[#F4E9CF] px-2 py-0.5 text-xs text-[#8A6D2B]">Unggulan</span>}
                                     </td>
                                     <td className="space-x-3 whitespace-nowrap p-3 text-right">
                                         <button className="text-[#123B33] hover:underline" onClick={() => { setEditing(p); setModal(true); }}>Edit</button>
@@ -173,7 +172,7 @@ export default function Index({ products }) {
                     </table>
                 </div>
             </div>
-            <FormModal open={modal} onClose={() => setModal(false)} editing={editing} />
+            <FormModal open={modal} onClose={() => setModal(false)} editing={editing} kategori={kategori} />
         </AuthenticatedLayout>
     );
 }

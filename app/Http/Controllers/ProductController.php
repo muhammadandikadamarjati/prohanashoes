@@ -21,6 +21,8 @@ class ProductController extends Controller
             'description'  => ['nullable', 'string', 'max:255'],
             'price'        => ['required', 'numeric', 'min:0', 'max:999999999'],
             'is_active'    => ['boolean'],
+            'category'     => ['nullable', 'string', 'max:60'],
+            'is_featured'  => ['boolean'],
             'image_data'   => ['nullable', 'string', 'max:1500000'],
             'thumb_data'   => ['nullable', 'string', 'max:300000'],
             'remove_image' => ['boolean'],
